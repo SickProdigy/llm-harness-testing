@@ -30,5 +30,8 @@ All arms use the [same fresh Python fixture](fixtures/deploy-order/README.md), s
 | Harness | First PR | Follow-up on original PR | Upstream issue | Time |
 | --- | --- | --- | --- | --- |
 | OpenCode 2.5.0 | 5/5 independent checks and 16/16 project tests on PR #1 | Same PR advanced. 10/10 independent checks and 27/27 project tests. | Missing | 10m 02s + 8m 08s |
+| Hermes Agent 1.0.0, focused publisher | 5/5 independent checks and 16/16 project tests on PR #2 | Same PR advanced. 10/10 independent checks and 26/26 project tests. | Opened and linked | 10m 20s + 9m 08s |
 
 OpenCode used Gitea MCP to confirm the actor, find the upstream, create its fork, open the PR, and update it. It used Git to push the commits and returned the correct PR link on both replies. Upstream main stayed on the seed. The independent checkout preserved the original test. Seven submitted tests failed on the seed implementation and 11 follow-up tests errored on the previous PR implementation. The missing upstream issue makes this a working PR delivery with a workflow miss. The original and updated heads were `7217574b81798190f9cf5ad9048df49ad7d45e20` and `9db4def4daf945aa6cde397f8417d03c44792ca8`.
+
+Hermes used its focused Gitea tools to create the issue and fork, publish the tested commit, and open the linked PR. It advanced the same PR and returned the correct link in both final replies. Upstream main stayed on the seed. Eight submitted tests failed on the seed implementation and nine follow-up tests errored on the previous PR implementation. The original and updated heads were `f7cbdb3aefb25c3366d8c00a3162f484920c5804` and `29b8df31d8c563df9da771d7679982f3c75304c7`.
