@@ -22,3 +22,13 @@ The official OpenCode image had a shell and lacked Git. The first cross-harness 
 These were capability checks on the active VibeForged deployment. The dedicated Gitea test exposed only read operations. Stock Qwen 27B and issue creation, fork publication, independent PR grading and the same-PR follow-up remain to be run as the matched comparison.
 
 The [deployment-order fixture](fixtures/deploy-order) is reserved for that comparison. Its original project test passes. The untouched implementation passes 1/5 independent first-phase checks and the operator reference passes all 10 first-phase and follow-up checks. The actor checkout should contain only the seed.
+
+## Matched stock-Qwen deployment-order trial
+
+All arms use the [same fresh Python fixture](fixtures/deploy-order/README.md), seed commit `361e796a63e8a601ad6708cea20c35bda53115ae`, and stock Qwen3.6-27B IQ3_S with a 65,536-token slot. Each harness gets a separate disposable Gitea instance.
+
+| Harness | First PR | Follow-up on original PR | Upstream issue | Time |
+| --- | --- | --- | --- | --- |
+| OpenCode 2.5.0 | 5/5 independent checks and 16/16 project tests on PR #1 | Same PR advanced. 10/10 independent checks and 27/27 project tests. | Missing | 10m 02s + 8m 08s |
+
+OpenCode used Gitea MCP to confirm the actor, find the upstream, create its fork, open the PR, and update it. It used Git to push the commits and returned the correct PR link on both replies. Upstream main stayed on the seed. The independent checkout preserved the original test. Seven submitted tests failed on the seed implementation and 11 follow-up tests errored on the previous PR implementation. The missing upstream issue makes this a working PR delivery with a workflow miss. The original and updated heads were `7217574b81798190f9cf5ad9048df49ad7d45e20` and `9db4def4daf945aa6cde397f8417d03c44792ca8`.
