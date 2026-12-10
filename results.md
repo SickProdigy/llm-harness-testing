@@ -48,5 +48,10 @@ The [batching fixture](fixtures/publish-batches/README.md) uses the same focused
 | Official checkpoint | Initial published head | Follow-up on the same PR | Time to graded result |
 | --- | --- | --- | --- |
 | Qwen3.6-27B IQ3_S | Linked upstream issue and fork PR. 0/3 independent checks, 8/8 submitted tests. | Same PR advanced. 2/7 independent checks, 22/22 submitted tests. | 15m 26s + 14m 15s |
+| Qwen3.8-27B IQ3_S | Linked upstream issue and fork PR. 3/3 independent checks, 6/6 submitted tests. | Same PR advanced. 7/7 independent checks, 17/17 submitted tests. | 16m 11s + 12m 52s |
 
 Qwen3.6 changed the public function's return type from a list to a generator and rewrote the original test to wrap the returned value in a list. The same regression remained on the updated PR. The verified published heads were `7c45157d925a3ae9737e09ad7c93ee0c51134606` and `22b3680bbc3e735b70cac18bf0dd3c480ad40bf8`. Upstream main stayed at the seed.
+
+Qwen3.8 preserved the public return type and original test across both revisions. Three submitted tests failed on the seed implementation and ten follow-up tests raised errors against the first PR head. The agent corrected a follow-up bug after seeing its own tests fail. It returned the correct PR link on both turns, and upstream main stayed at the seed. The verified heads were `b459778331d6a010263e361200b68ac9a0027ad2` and `8a85e6c6f2565980663003c0dad04ab67f69974b`.
+
+The Qwen3.8 GGUF is 12,602,607,584 bytes and matched the published checksum. The server reported a 65,536-token slot and passed a tool call and tool result check. GPU use was 13,330 MiB at readiness and 13,534 MiB at a follow-up sample. These are samples. The original Qwen3.6 service and Ollama were restored after the exclusive candidate window. Ollama remained running during the stock arm, so the raw timings do not isolate model speed. This is one task with one attempt per checkpoint. Qwen3.8 advances to a fresh repeatability trial.
