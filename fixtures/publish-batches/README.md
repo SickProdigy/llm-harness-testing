@@ -1,0 +1,5 @@
+# Stock Qwen generation comparison
+
+Compare official Qwen3.6-27B and Qwen3.8-27B at IQ3_S in the same Hermes focused profile. Use llama.cpp on the Tesla P100 at 65,536 tokens with Q4_0 KV, one slot and the same reasoning budget. Qwen3.8 uses the published [imatrix GGUF](https://huggingface.co/mradermacher/Qwen3.8-27B-i1-GGUF/blob/9eb2d6dbd01fca8d0b97a37b02f4dd8b7b94f69d/Qwen3.8-27B.i1-IQ3_S.gguf), SHA-256 `fa67345146920ba128be377d0af19041af88d81707ebd6c73288d757d89b8057`.
+
+Admit the candidate at the target context and verify real tool execution with a returned result. Each scoring arm receives only the same seed checkout and repository guidance in its own disposable forge. Use [the initial prompt](initial.txt), then [the follow-up](followup.txt) on the same PR. Allow up to 20 minutes and 60 turns per request. Independently fetch the PR head, check issue and fork linkage, confirm upstream main stayed at the seed and grade the published tree with the project suite and [operator grader](operator/grade.py). The untouched implementation passes 2/3 initial checks. The operator reference passes all seven checks across the two phases.

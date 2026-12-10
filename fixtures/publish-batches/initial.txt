@@ -1,0 +1,1 @@
+The publisher is merging batches for a destination even when there was a different destination between them. Keep only consecutive records together and preserve their input order, including repeats and empty input. This function also needs to work with one-shot iterables. Add regression tests and send the tested fix upstream for review.
