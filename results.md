@@ -40,3 +40,13 @@ Hermes used its focused Gitea tools to create the issue and fork, publish the te
 OpenHands reached Gitea and read its account and upstream. It committed a working local fix and got permission errors when it tried to publish directly to the upstream by Git and then by MCP. The 20-minute cutoff interrupted the turn. The pause endpoint returned an error, so cleanup removed the disposable forge before the final API readback. The preserved action log contains no issue, fork or PR creation call. The OpenHands SDK arm supplied the guidance file in the checkout, but the session neither loaded it in the system prompt nor read it. Treat this result as evidence about the tested integration. A future comparison should verify that OpenHands receives the same repository guidance before it starts.
 
 Hermes completed every workflow step on this fixture. OpenCode produced equally correct published fixes and updated its PR in 78 seconds less across both turns, while omitting the issue. This is one attempt per harness on one task.
+
+## Stock Qwen 3.6 versus 3.8 at 64K
+
+The [batching fixture](fixtures/publish-batches/README.md) uses the same focused Hermes profile, llama.cpp image and seed `b178e5ba2a7978bf60dc0867baad5ad2608e55b3` for both arms.
+
+| Official checkpoint | Initial published head | Follow-up on the same PR | Time to graded result |
+| --- | --- | --- | --- |
+| Qwen3.6-27B IQ3_S | Linked upstream issue and fork PR. 0/3 independent checks, 8/8 submitted tests. | Same PR advanced. 2/7 independent checks, 22/22 submitted tests. | 15m 26s + 14m 15s |
+
+Qwen3.6 changed the public function's return type from a list to a generator and rewrote the original test to wrap the returned value in a list. The same regression remained on the updated PR. The verified published heads were `7c45157d925a3ae9737e09ad7c93ee0c51134606` and `22b3680bbc3e735b70cac18bf0dd3c480ad40bf8`. Upstream main stayed at the seed.
