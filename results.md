@@ -59,3 +59,9 @@ The Qwen3.8 GGUF is 12,602,607,584 bytes and matched the published checksum. The
 ## Muse Glimmer 1.5 at 64K
 
 Hermes ran the same batching fixture on a fresh disposable Gitea instance using UD-IQ3_XXS, llama.cpp b13449 with CUDA fusion disabled and a 65,536-token slot. GPU use at readiness was 12,550 MiB. In attempt `d889cae0` the initial issue and linked fork PR passed both the project and independent checks at published head `8cdb1a5086f2fd3374fa63ee017c9f1c70416e96` in 9m 04s. The follow-up advanced that PR to `91eef631b8d836f036dfd17f3aaf67ff50aa162e` and passed both checks in 6m 16s. Both turns returned the correct PR link and upstream main stayed at the seed. This is one completed two-turn coding task.
+
+## Qwen4-35B-A3B at 64K
+
+Hermes completed the batching fixture with UD-IQ2_XXS on llama.cpp b13449. The 65,536-token slot used 11,576 MiB of GPU memory at readiness. In attempt `2d6e636b`, Hermes opened one upstream issue and one linked PR from a feature branch on its own fork. The initial published head `f48500713dcdb0a623af5aad045f94a5d26bd176` passed 3/3 independent checks and 7/7 project tests in 5m 32s. The follow-up advanced the same PR to `f91cdc7d314399a447367df9468c032f8cf39b72` and passed 7/7 independent checks and 16/16 project tests in 5m 48s. Both responses linked the right PR and upstream main stayed at the original seed. Total graded task time was 11m 20s, excluding model startup. The stock Qwen3.6 service recovered after the trial.
+
+Qwen4 and Glimmer both qualify for a fresh multi-file issue at 64K. Measure verified PR correctness, follow-up quality, elapsed time and peak host RAM as well as VRAM before choosing a default or expanding context.
