@@ -1,4 +1,22 @@
-# Initial checks
+# Harness results
+
+## Qwen4 worker-limit comparison, December 20
+
+**Focused Hermes and OpenCode both delivered the complete two-turn repair.** Hermes finished first. OpenHands fixed the initial bug locally and opened the upstream issue, but did not deliver a reviewable PR.
+
+| Harness | Initial repair | Same-PR follow-up | Time to graded outcome |
+| --- | --- | --- | --- |
+| Hermes, focused profile | Pass · 13 project tests and independent checks | Pass · 19 tests and independent checks | 5m 35s + 5m 04s = **10m 39s** |
+| OpenCode 2.5.0 | Pass · 16 project tests and independent checks | Pass · 25 tests and independent checks | 7m 05s + 7m 17s = **14m 22s** |
+| OpenHands agent-server 1.19.1-python | Local checks passed, including 12 project tests. One upstream issue, zero PRs. | No PR to update | **15m 58s** on turn one |
+
+The reference is the same-day [Hermes run](https://github.com/SickProdigy/agentic-testing-selfhosted/blob/main/testing/worker-limit.md). Both challengers received the same two-turn fixture on fresh forges with the same starting commit, Qwen4-35B-A3B UD-IQ2_XXS and 65,536-token slot. Timings include independent grading and exclude setup. This is one attempt per harness. The Hermes profile includes focused publication tools. Pi has no result on this fixture.
+
+Hermes published heads `86f3bf2f` and `821b08ec`. OpenCode published `b6cfe818` and `a8337e9a`, linked its issue and gave the correct review URL in both final replies. Both agents advanced their original fork PR. OpenHands received the repository guidance explicitly. After unsuccessful fork calls, it created a standalone repository. Gitea rejected its PR because the contributor lacked a fork of the upstream. Its local implementation passed the independent grader. Upstream main stayed at the seed in all three trials.
+
+The shared OpenCode/OpenHands inference window peaked at **11.21 GiB host RAM** (cgroup peak including file cache), **11.38 GiB sampled GPU memory**, and zero sampled swap. Hermes used a separate window with a 12.01 GiB cgroup peak. These numbers describe the llama.cpp container and GPU, not total server RAM. [Fixture, scoring and repeat procedure](trials/README.md).
+
+## Initial checks
 
 December 9, 2026. The production listener served Qwen3.6 14B VibeForged v2 Q4_K_M at 98,304 context. These checks used the existing listener.
 
