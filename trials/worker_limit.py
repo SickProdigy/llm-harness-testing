@@ -254,6 +254,9 @@ def drive_openhands(phase, prompt, log):
         }
         agent = {
             "kind": "Agent",
+            "agent_context": {
+                "system_message_suffix": (checkout / "AGENTS.md").read_text()
+            },
             "llm": llm,
             "tools": [{"name": "terminal"}, {"name": "file_editor"}],
             "mcp_config": {
@@ -290,7 +293,8 @@ def drive_openhands(phase, prompt, log):
             final = oh_request(path + "/agent_final_response")
             log.write(json.dumps(dict(status=status, final=final)))
             return 0 if status in {"finished", "idle"} else 1
-    oh_request(path + "/pause", {})
+    # Freeze the actor before grading even if the SDK pause endpoint fails.
+    dk("pause", actor)
     return 124
 
 
