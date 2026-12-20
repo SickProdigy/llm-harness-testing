@@ -1,0 +1,1 @@
+On that same PR, add a per-invocation --limit N option. A valid override takes precedence even if the configured limit is invalid. An invalid override must exit 2 without printing jobs. The setting must never persist to the config. Keep the existing programmatic caller and config-only behavior working, and add tests.
