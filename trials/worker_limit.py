@@ -390,7 +390,13 @@ def execute(phase):
 
 
 seed = run / "seed"
-shutil.copytree(fixture / "seed", seed)
+seed.mkdir()
+tracked = cmd("git", "-C", fixture / "seed", "ls-files", "-z", "--", ".")
+for name in tracked.split("\0"):
+    if name:
+        destination = seed / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(fixture / "seed" / name, destination)
 git(seed, "init", "-qb", "main")
 git(seed, "add", ".")
 dates = os.environ | {
@@ -446,7 +452,7 @@ config.write_text(json.dumps(cfg))
 )
 git(checkout, "config", "core.excludesfile", "/dev/null")
 with (checkout / ".git/info/exclude").open("a") as marker:
-    marker.write("\n/AGENTS.md\n")
+    marker.write("\n/AGENTS.md\n/conversations/\n__pycache__/\n")
 try:
     props = json.loads(
         dk("exec", backend, "curl", "-fsS", "http://127.0.0.1:11430/props")
