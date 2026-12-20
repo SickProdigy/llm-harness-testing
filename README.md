@@ -1,6 +1,8 @@
 # LLM harness testing
 
-Compare Hermes, OpenCode, Pi and OpenHands for coding and Gitea review on a single Tesla P100. The first comparison uses stock Qwen3.6-27B IQ3_S at a 65,536-token context through llama.cpp. Keep deployment configuration in the Docker workspace and training experiments in llm-training.
+We test whether a self-hosted coding agent can take a bug report, fix the code, open a reviewable Gitea PR and update it after feedback. Each published revision is fetched and graded on a disposable forge. The hardware is one 16 GiB Tesla P100.
+
+Start with the [harness results](results.md) and the [repeatable leading-model comparison](trials/README.md). The [model results](https://github.com/SickProdigy/agentic-testing-selfhosted/blob/main/testing/results.md) cover model selection and memory use.
 
 ## Comparison
 

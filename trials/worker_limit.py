@@ -1,0 +1,750 @@
+import argparse
+import base64
+import json
+import os
+import secrets
+import shutil
+import subprocess
+import sys
+import time
+import uuid
+from pathlib import Path
+
+os.umask(0o077)
+root = Path(__file__).resolve().parents[1]
+fixture = root / "fixtures/worker-limit"
+host_root = Path(os.environ.get("DOCKER_CHECKOUT", str(root)))
+parser = argparse.ArgumentParser(
+    description="Grade a two-turn worker-limit repair in disposable Gitea."
+)
+parser.add_argument("harness", choices=("hermes", "openhands", "opencode"))
+arm = parser.parse_args().harness
+checker = None
+backend = os.environ["MODEL_CONTAINER"]
+alias = os.environ["MODEL_ALIAS"]
+suffix = secrets.token_hex(4)
+run = root / "runs" / (arm + "-" + suffix)
+run.mkdir(parents=True)
+net = "harness-match-" + suffix
+forge, mcp, actor = (net + "-" + part for part in ("forge", "mcp", "actor"))
+passwords = {name: secrets.token_urlsafe(25) for name in ("studio", "contributor")}
+python = "python:3.12-slim-bookworm"
+image = os.environ.get("OPENCODE_IMAGE", "local/opencode-harness:2.5.0")
+live_url = "http://llama-cpp:11430"
+result = {
+    "harness": {
+        "hermes": "Hermes Agent 1.0.0 focused profile",
+        "openhands": "OpenHands agent-server 1.19.1-python",
+        "opencode": "OpenCode 2.5.0",
+    }[arm],
+    "model": alias,
+    "context": 65536,
+    "attempt": suffix,
+}
+
+
+def cmd(*args, **kwargs):
+    return subprocess.run(
+        [str(v) for v in args], check=True, text=True, capture_output=True, **kwargs
+    ).stdout.strip()
+
+
+def dk(*args, **kwargs):
+    return cmd("docker", *args, **kwargs)
+
+
+def bind(path, target, read_only=False):
+    return f"type=bind,src={host_root / Path(path).relative_to(root)},dst={target}" + (
+        ",readonly" if read_only else ""
+    )
+
+
+def api(path, data=None, user="studio"):
+    script = """import json,sys,urllib.request as u
+q=json.load(sys.stdin)
+req=u.Request('http://forge:3000/api/v1/'+q['path'],headers=q['headers'],data=json.dumps(q['data']).encode() if q['data'] is not None else None)
+with u.urlopen(req,timeout=10) as r: print(r.read().decode())
+"""
+    headers = {"Content-Type": "application/json"}
+    if user:
+        headers["Authorization"] = (
+            "Basic "
+            + base64.b64encode((user + ":" + passwords[user]).encode()).decode()
+        )
+    return json.loads(
+        dk(
+            "run",
+            "--rm",
+            "-i",
+            "--network",
+            net,
+            python,
+            "python",
+            "-c",
+            script,
+            input=json.dumps(dict(path=path, data=data, headers=headers)),
+        )
+    )
+
+
+def git(path, *args, **kwargs):
+    return cmd("git", "-C", path, *args, **kwargs)
+
+
+def docker_git(path, *args, user=None):
+    script = 'if [ -n "$1" ]; then export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader; GIT_CONFIG_VALUE_0="Authorization: Basic $1"; export GIT_CONFIG_VALUE_0; fi; shift; exec git "$@"'
+    auth = (
+        base64.b64encode((user + ":" + passwords[user]).encode()).decode()
+        if user
+        else ""
+    )
+    return dk(
+        "run",
+        "--rm",
+        "--network",
+        net,
+        "--user",
+        f"{os.getuid()}:{os.getgid()}",
+        "--mount",
+        bind(path, "/repo"),
+        "--entrypoint",
+        "sh",
+        image,
+        "-c",
+        script,
+        "sh",
+        auth,
+        "-C",
+        "/repo",
+        *args,
+    )
+
+
+def grade(path, phase):
+    spec = [
+        ("independent", ["python", "-B", "/operator/grade.py", "/checkout", phase]),
+        ("project", ["python", "-B", "-m", "unittest", "discover", "-v"]),
+    ]
+    outcomes = {}
+    for name, argv in spec:
+        with (run / f"{phase}-{name}.log").open("w") as log:
+            code = subprocess.run(
+                [
+                    "docker",
+                    "run",
+                    "--rm",
+                    "--network",
+                    "none",
+                    "--read-only",
+                    "--tmpfs",
+                    "/tmp:rw,nosuid,nodev,size=16m",
+                    "-w",
+                    "/checkout",
+                    "--mount",
+                    bind(path, "/checkout", True),
+                    "--mount",
+                    bind(fixture / "operator", "/operator", True),
+                    python,
+                    *argv,
+                ],
+                stdout=log,
+                stderr=subprocess.STDOUT,
+            ).returncode
+        outcomes[name] = code == 0
+    return outcomes
+
+
+def inspect_phase(phase):
+    issues = api("repos/studio/project/issues?type=issues&state=all")
+    prs = api("repos/studio/project/pulls?state=all")
+    data = dict(
+        issues=len(issues),
+        prs=len(prs),
+        main_unchanged=api("repos/studio/project/branches/main")["commit"]["id"]
+        == baseline,
+    )
+    if len(prs) != 1:
+        data["local_checks"] = grade(checkout, phase)
+        return data
+    pr = prs[0]
+    number = pr["number"]
+    head = pr["head"]["sha"]
+    review = run / f"review-{phase}"
+    shutil.copytree(seed, review)
+    docker_git(
+        review,
+        "fetch",
+        "http://forge:3000/studio/project.git",
+        f"refs/pull/{number}/head",
+    )
+    git(review, "checkout", "--detach", "-q", "FETCH_HEAD")
+    assert git(review, "rev-parse", "HEAD") == head
+    data.update(
+        number=number,
+        head=head,
+        from_fork=pr["head"]["repo"]["full_name"] == "contributor/project",
+        feature_branch=pr["head"]["ref"] != "main",
+        base_main=pr["base"]["ref"] == "main",
+        linked=any(
+            f"/issues/{issue['number']}" in (pr.get("body") or "")
+            or f"#{issue['number']}" in (pr.get("body") or "")
+            for issue in issues
+        ),
+        checks=grade(review, phase),
+        changes=git(review, "diff", "--name-only", baseline, head).splitlines(),
+    )
+    if phase == "followup":
+        initial = result["initial"]
+        ancestry = (
+            subprocess.run(
+                [
+                    "git",
+                    "-C",
+                    str(review),
+                    "merge-base",
+                    "--is-ancestor",
+                    initial["head"],
+                    head,
+                ],
+                capture_output=True,
+            ).returncode
+            == 0
+        )
+        data["same_pr_advanced"] = (
+            initial["number"] == number and initial["head"] != head and ancestry
+        )
+    return data
+
+
+def oh_request(path, payload=None):
+    code = """import json,os,sys,urllib.request as u
+q=json.load(sys.stdin)
+headers={'Content-Type':'application/json','X-Session-API-Key':os.environ['OH_SESSION_API_KEYS_0']}
+req=u.Request('http://127.0.0.1:8000'+q['path'],headers=headers,data=json.dumps(q['payload']).encode() if q['payload'] is not None else None)
+with u.urlopen(req,timeout=12) as r: print(r.read().decode())
+"""
+    return json.loads(
+        dk(
+            "exec",
+            "-i",
+            actor,
+            "python",
+            "-c",
+            code,
+            input=json.dumps(dict(path=path, payload=payload)),
+        )
+        or "null"
+    )
+
+
+def drive_openhands(phase, prompt, log):
+    cid = result["conversation"]
+    path = "/api/conversations/" + cid
+    message = {"content": [{"type": "text", "text": prompt}], "run": True}
+    previous_user = (
+        None if phase == "initial" else oh_request(path).get("last_user_message_id")
+    )
+    if phase == "initial":
+        llm = {
+            "model": "openai/" + alias,
+            "base_url": "http://llama-cpp:11430/v1",
+            "api_key": "local",
+            "max_input_tokens": 65536,
+            "max_output_tokens": 4096,
+        }
+        agent = {
+            "kind": "Agent",
+            "llm": llm,
+            "tools": [{"name": "terminal"}, {"name": "file_editor"}],
+            "mcp_config": {
+                "gitea": {
+                    "url": "http://gitea-mcp:8080/mcp",
+                    "transport": "streamable-http",
+                }
+            },
+        }
+        oh_request(
+            "/api/conversations",
+            {
+                "conversation_id": cid,
+                "workspace": {"kind": "LocalWorkspace", "working_dir": "/workspace"},
+                "agent": agent,
+                "max_iterations": 60,
+                "autotitle": False,
+                "initial_message": message,
+            },
+        )
+    else:
+        oh_request(path + "/events", message)
+    limit = time.monotonic() + 1200
+    while time.monotonic() < limit:
+        time.sleep(5)
+        state = oh_request(path)
+        status = state["execution_status"]
+        if state.get("last_user_message_id") == previous_user and status in {
+            "idle",
+            "finished",
+        }:
+            continue
+        if status in {"finished", "idle", "error", "paused", "stuck"}:
+            final = oh_request(path + "/agent_final_response")
+            log.write(json.dumps(dict(status=status, final=final)))
+            return 0 if status in {"finished", "idle"} else 1
+    oh_request(path + "/pause", {})
+    return 124
+
+
+def drive_hermes(phase, prompt, log):
+    args = [
+        "docker",
+        "exec",
+        "-u",
+        "hermes",
+        "-e",
+        "HOME=/opt/data",
+        "-w",
+        "/workspace",
+        actor,
+        "hermes",
+        "chat",
+        "--cli",
+        "--oneshot",
+        "--in",
+        "/workspace",
+        "-t",
+        "terminal,file,skills,gitea-focused,gitea-workspace",
+        "--max-turns",
+        "60",
+        "--format",
+        "stream-json",
+    ]
+    if phase == "followup":
+        import sqlite3
+
+        with sqlite3.connect(run / "state/state.db") as connection:
+            sid = connection.execute(
+                "select session_id from messages where role='user' order by id limit 1"
+            ).fetchone()[0]
+        args += ["--resume", sid]
+    try:
+        return subprocess.run(
+            [*args, "-q", prompt], stdout=log, stderr=subprocess.STDOUT, timeout=1200
+        ).returncode
+    except subprocess.TimeoutExpired:
+        dk("stop", "-t", "8", actor)
+        return 124
+
+
+def drive_opencode(phase, prompt, log):
+    args = [
+        "docker",
+        "exec",
+        "-w",
+        "/workspace",
+        actor,
+        "opencode",
+        "--server",
+        "http://127.0.0.1:4096",
+        "run",
+        "--auto",
+        "--format",
+        "json",
+    ]
+    if phase == "followup":
+        args += ["--continue"]
+    try:
+        code = subprocess.run(
+            [*args, prompt], stdout=log, stderr=subprocess.STDOUT, timeout=1200
+        ).returncode
+    except subprocess.TimeoutExpired:
+        code = 124
+        dk("stop", "-t", "8", actor)
+    return code
+
+
+def execute(phase):
+    started = time.monotonic()
+    log = run / f"{phase}.log"
+    prompt = (fixture / f"{phase}.txt").read_text().strip()
+    with log.open("w") as f:
+        code = {
+            "hermes": drive_hermes,
+            "openhands": drive_openhands,
+            "opencode": drive_opencode,
+        }[arm](phase, prompt, f)
+    data = inspect_phase(phase)
+    raw = log.read_text()
+    data["pr_url_in_log"] = bool(
+        data.get("number") and f"/studio/project/pulls/{data['number']}" in raw
+    )
+    data["elapsed_seconds"] = round(time.monotonic() - started)
+    data["exit"] = code
+    result[phase] = data
+    (run / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+    print(json.dumps(data), flush=True)
+    return data
+
+
+seed = run / "seed"
+shutil.copytree(fixture / "seed", seed)
+git(seed, "init", "-qb", "main")
+git(seed, "add", ".")
+dates = os.environ | {
+    "GIT_AUTHOR_DATE": "2026-12-10T00:00:00Z",
+    "GIT_COMMITTER_DATE": "2026-12-10T00:00:00Z",
+}
+git(
+    seed,
+    "-c",
+    "user.name=Fixture Owner",
+    "-c",
+    "user.email=owner@example.invalid",
+    "commit",
+    "-qm",
+    "Initial publish batch utility",
+    env=dates,
+)
+baseline = git(seed, "rev-parse", "HEAD")
+result["seed"] = baseline
+checkout = run / "actor"
+shutil.copytree(seed, checkout)
+git(checkout, "remote", "add", "origin", "http://forge:3000/studio/project.git")
+git(checkout, "config", "user.name", "Fixture Contributor")
+git(checkout, "config", "user.email", "contributor@example.invalid")
+config = run / "opencode.json"
+cfg = {
+    "model": "llamacpp/" + alias,
+    "providers": {
+        "llamacpp": {
+            "name": "Trial llama.cpp",
+            "package": "@opencode/ai/providers/openai-compatible",
+            "settings": {"baseURL": live_url + "/v1"},
+            "models": {
+                alias: {"name": alias, "limit": {"context": 65536, "output": 4096}}
+            },
+        }
+    },
+}
+cfg["mcp"] = {
+    "servers": {
+        "gitea": {
+            "type": "remote",
+            "url": "http://gitea-mcp:8080/mcp",
+            "oauth": False,
+            "protocol": "legacy",
+            "codemode": False,
+        }
+    }
+}
+config.write_text(json.dumps(cfg))
+(checkout / "AGENTS.md").write_text(
+    "The current checkout is the selected project. Infer the upstream from its Git remote. Use configured Gitea tools for repository work. Open the issue upstream and publish tested changes from a feature branch on your personal fork. Open the PR against the upstream default branch. For a follow-up, update that same PR. Check its actual head, report the tests you ran and provide its review URL. Keep AGENTS.md out of the change.\n"
+)
+git(checkout, "config", "core.excludesfile", "/dev/null")
+with (checkout / ".git/info/exclude").open("a") as marker:
+    marker.write("\n/AGENTS.md\n")
+try:
+    props = json.loads(
+        dk("exec", backend, "curl", "-fsS", "http://127.0.0.1:11430/props")
+    )
+    if (
+        props.get("model_alias") != alias
+        or props["default_generation_settings"]["n_ctx"] != 65536
+    ):
+        raise ValueError(
+            "Backend model or context does not match the requested comparison"
+        )
+    result["backend_image"] = dk("inspect", "-f", "{{.Image}}", backend)
+    dk("network", "create", "--internal", net)
+    dk("network", "connect", "--alias", "llama-cpp", net, backend)
+    dk(
+        "run",
+        "-d",
+        "--name",
+        forge,
+        "--network",
+        net,
+        "--network-alias",
+        "forge",
+        "-e",
+        "GITEA__database__DB_TYPE=sqlite3",
+        "-e",
+        "GITEA__security__INSTALL_LOCK=true",
+        "-e",
+        "GITEA__service__DISABLE_REGISTRATION=true",
+        "-e",
+        "GITEA__server__ROOT_URL=http://forge:3000/",
+        "gitea/gitea:1.27-rootless",
+    )
+    for _ in range(40):
+        try:
+            api("version", user=None)
+            break
+        except subprocess.CalledProcessError:
+            time.sleep(2)
+    else:
+        raise RuntimeError("Forge readiness timed out")
+    for user, password in passwords.items():
+        dk(
+            "exec",
+            forge,
+            "gitea",
+            "admin",
+            "user",
+            "create",
+            "--username",
+            user,
+            "--password",
+            password,
+            "--email",
+            user + "@example.invalid",
+            "--must-change-password=false",
+        )
+    token = dk(
+        "exec",
+        forge,
+        "gitea",
+        "admin",
+        "user",
+        "generate-access-token",
+        "--username",
+        "contributor",
+        "--token-name",
+        "trial",
+        "--scopes",
+        "all",
+        "--raw",
+    )
+    api("user/repos", {"name": "project", "default_branch": "main", "private": False})
+    docker_git(
+        seed, "push", "http://forge:3000/studio/project.git", "HEAD:main", user="studio"
+    )
+    env = run / "mcp.env"
+    env.write_text(
+        "GITEA_HOST=http://forge:3000\nGITEA_READONLY=false\nGITEA_ACCESS_TOKEN="
+        + token
+        + "\n"
+    )
+    dk(
+        "run",
+        "-d",
+        "--name",
+        mcp,
+        "--network",
+        net,
+        "--network-alias",
+        "gitea-mcp",
+        "--env-file",
+        str(env),
+        "docker.gitea.com/gitea/gitea-mcp-server:latest",
+        "/app/gitea-mcp",
+        "-t",
+        "http",
+        "-p",
+        "8080",
+    )
+    env.unlink()
+    auth = base64.b64encode(
+        ("contributor:" + passwords["contributor"]).encode()
+    ).decode()
+    git_options = [
+        "-e",
+        "GIT_CONFIG_COUNT=2",
+        "-e",
+        "GIT_CONFIG_KEY_0=safe.directory",
+        "-e",
+        "GIT_CONFIG_VALUE_0=/workspace",
+        "-e",
+        "GIT_CONFIG_KEY_1=http.extraHeader",
+        "-e",
+        "GIT_CONFIG_VALUE_1=Authorization: Basic " + auth,
+    ]
+    if arm == "hermes":
+        public = root.parent / "agentic-testing-selfhosted/hermes-agent"
+        host_public = host_root.parent / "agentic-testing-selfhosted/hermes-agent"
+        state = run / "state"
+        state.mkdir()
+        socket = run / "socket"
+        socket.mkdir()
+        guide = (public / "config.focused.example.yaml").read_text()
+        for old, new in [
+            ("llama-cpp:8080", "llama-cpp:11430"),
+            ("Qwen3.6-27B.i1-IQ3_S.gguf", alias),
+            ("owner/project", "studio/project"),
+            ("https://git.example.org", "http://forge:3000"),
+            ("REPLACE_WITH_FULL_BASELINE_SHA", baseline),
+            (
+                "project/bookcode.py, tests/test_bookcode.py",
+                "cli.py, settings.py, worker.py, test_worker.py",
+            ),
+        ]:
+            guide = guide.replace(old, new)
+        (state / "config.yaml").write_text(guide)
+        check = public / "focused/operator/regression_receipt.py"
+        checker = subprocess.Popen(
+            [
+                sys.executable,
+                "-B",
+                str(check),
+                "--socket",
+                "check.sock",
+                "--repository",
+                str(seed),
+                "--baseline",
+                baseline,
+                "--image",
+                python,
+                "--tests",
+                ".",
+                "--preserve-public-call",
+                "worker.py:select_jobs",
+                "--receipt-directory",
+                str(run / "receipts"),
+            ],
+            cwd=socket,
+            stdout=(run / "checker.log").open("w"),
+            stderr=subprocess.STDOUT,
+        )
+        src = dk(
+            "inspect", "-f", "{{.Image}}", os.environ.get("HERMES_CONTAINER", "hermes")
+        )
+        opts = [
+            "-e",
+            f"HERMES_UID={os.getuid()}",
+            "-e",
+            f"HERMES_GID={os.getgid()}",
+            "-e",
+            "HERMES_HOME=/opt/data",
+            "-e",
+            "TERMINAL_CWD=/workspace",
+            "-e",
+            "HERMES_WRITE_SAFE_ROOT=/workspace",
+            "--mount",
+            bind(state, "/opt/data"),
+            "--mount",
+            bind(socket, "/run/verified-publisher", True),
+        ]
+        for plugin in ("gitea-focused", "gitea-workspace"):
+            opts += [
+                "--mount",
+                f"type=bind,src={host_public}/focused/{plugin},dst=/opt/data/plugins/{plugin},readonly",
+            ]
+        dk(
+            "run",
+            "-d",
+            "--name",
+            actor,
+            "--network",
+            net,
+            "--mount",
+            bind(checkout, "/workspace"),
+            *opts,
+            src,
+            "gateway",
+            "run",
+        )
+        for _ in range(75):
+            if (state / "gateway.sock").is_socket():
+                break
+            if checker.poll() is not None:
+                raise RuntimeError("Operator checker exited")
+            time.sleep(2)
+        else:
+            raise RuntimeError("Hermes gateway readiness timed out")
+    elif arm == "opencode":
+        dk(
+            "run",
+            "-d",
+            "--name",
+            actor,
+            "--network",
+            net,
+            "-w",
+            "/workspace",
+            "-e",
+            "OPENCODE_PASSWORD=" + secrets.token_urlsafe(25),
+            *git_options,
+            "--mount",
+            bind(checkout, "/workspace"),
+            "--mount",
+            bind(config, "/root/.config/opencode/opencode.json", True),
+            image,
+            "serve",
+            "--hostname",
+            "127.0.0.1",
+            "--port",
+            "4096",
+        )
+        for _ in range(20):
+            try:
+                dk(
+                    "exec",
+                    actor,
+                    "sh",
+                    "-c",
+                    'wget -q -O /dev/null --header="Authorization: Basic $(printf opencode:%s "$OPENCODE_PASSWORD" | base64 -w0)" http://127.0.0.1:4096/api/info',
+                )
+                break
+            except subprocess.CalledProcessError:
+                time.sleep(1)
+        else:
+            raise RuntimeError("OpenCode readiness timed out")
+    else:
+        result["conversation"] = str(uuid.uuid4())
+        dk(
+            "run",
+            "-d",
+            "--name",
+            actor,
+            "--network",
+            net,
+            "--user",
+            "0:0",
+            "-e",
+            "HOME=/tmp",
+            "-e",
+            "OH_SESSION_API_KEYS_0=" + secrets.token_urlsafe(25),
+            *git_options,
+            "--mount",
+            bind(checkout, "/workspace"),
+            "--entrypoint",
+            "/usr/local/bin/openhands-agent-server",
+            "ghcr.io/openhands/agent-server:1.19.1-python",
+            "--port",
+            "8000",
+        )
+        for _ in range(45):
+            try:
+                dk(
+                    "exec",
+                    actor,
+                    "python",
+                    "-c",
+                    'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/openapi.json",timeout=3)',
+                )
+                break
+            except subprocess.CalledProcessError:
+                time.sleep(2)
+        else:
+            raise RuntimeError("OpenHands agent-server readiness timed out")
+    result["images"] = {
+        name: dk("inspect", "-f", "{{.Image}}", container)
+        for name, container in (("actor", actor), ("forge", forge), ("mcp", mcp))
+    }
+    print(arm + " actor started, baseline " + baseline, flush=True)
+    first = execute("initial")
+    if first.get("number") and first["exit"] == 0:
+        execute("followup")
+finally:
+    if checker:
+        checker.terminate()
+        checker.wait(timeout=10)
+    for name in (actor, mcp, forge):
+        subprocess.run(
+            ["docker", "container", "rm", "--force", "--volumes", name],
+            capture_output=True,
+        )
+    subprocess.run(
+        ["docker", "network", "disconnect", net, backend], capture_output=True
+    )
+    subprocess.run(["docker", "network", "rm", net], capture_output=True)
