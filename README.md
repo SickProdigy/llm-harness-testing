@@ -2,7 +2,9 @@
 
 We test whether a self-hosted coding agent can take a bug report, fix the code, open a reviewable Gitea PR and update it after feedback. Each published revision is fetched and graded on a disposable forge. The hardware is one 16 GiB Tesla P100.
 
-On the latest two-turn Qwen4 repair, Hermes finished in **10m 39s**, OpenCode in **14m 22s**, and OpenHands passed the local checks but produced no PR. Start with the [harness results](results.md) and the [repeatable leading-model comparison](trials/README.md). The [model results](https://github.com/SickProdigy/agentic-testing-selfhosted/blob/main/testing/results.md) cover model selection and memory use.
+In the December 20 matched Qwen4 comparison, Hermes finished in **10m 39s**, OpenCode in **14m 22s**, and OpenHands passed the local checks but produced no PR. Start with the [harness results](results.md) and the [repeatable leading-model comparison](trials/README.md). The [model results](https://github.com/SickProdigy/agentic-testing-selfhosted/blob/main/testing/results.md) cover model selection and memory use.
+
+The subsequent focused Hermes backend trials used the same worker-limit prompts with a clean source-only seed. See `llm-backend-testing/p100.md` for those timings. The matched harness comparison above uses one shared seed and model configuration across all three harnesses.
 
 ## Comparison
 
