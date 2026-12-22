@@ -1,5 +1,17 @@
 # Harness results
 
+## Milestone 2
+
+Focused Hermes 1.0.8 delivered all three revisions per agent on a [Python and Node billing project](fixtures/milestone/billing/). Each isolated forge had one issue and one linked fork PR. All nine fetched commits matched regression receipts. Every final reply contained the review link. All six follow-ups advanced the existing PR.
+
+| Model | Verified revisions | Tool calls | Final project tests | Rounding errors caught by submitted tests |
+| --- | ---: | ---: | ---: | ---: |
+| Glimmer 1.5 IQ3_XXS | 3/3 | 58 | 12 | 0/2 |
+| Qwen4 IQ2_XXS | 3/3 | 78 | 15 | 1/2 |
+| Hosted GPT-5.6-Sol | 3/3 | 62 | 10 | 2/2 |
+
+The final column is an extra diagnostic on intentionally altered copies. All original submissions calculated the final large order correctly. Glimmer and Codex updated the README. Qwen4 documented the examples in tests. [Commit audits and diagnostic method](/SickProdigy/agentic-testing-selfhosted) are in `testing/milestone-2.json` and `testing/milestone-2.md`.
+
 ## Milestone 1
 
 On December 22 all three configurations delivered seven linked fork PRs each, including three successive updates on the roster PR. We matched 30 fetched revisions to tested-tree receipts and verified every final review link. Qwen4's C++ code failed an independent overflow test. Successful Gitea delivery and working code are separate scores.
