@@ -24,7 +24,11 @@ def deployment(path, log):
             return False
         with tempfile.TemporaryDirectory() as tmp:
             for f in ("Dockerfile","app.py"):
-                shutil.copy(path/f,tmp)
+                # The private evidence umask must not turn Git 100644 into
+                # root-only 0600 in the non-root service image.
+                dest = Path(tmp) / f
+                shutil.copyfile(path/f, dest)
+                dest.chmod(0o755 if (path/f).stat().st_mode & 0o111 else 0o644)
             docker("buildx","build","--builder","server-isolated","--network","none","--load","-t",name,tmp,timeout=240)
         docker("network","create","--internal","--subnet",os.environ.get("HTTP_SUBNET","10.69.242.0/28"),name)
         docker("run","-d","--name",name,"--network",name,"--read-only","--cap-drop=ALL",
@@ -41,6 +45,7 @@ for i in range(30):
 else:raise RuntimeError("no HTTP response")""",name)
         return True
     except (ValueError,subprocess.SubprocessError) as exc:
+        subprocess.run(["docker","logs","--tail","10",name],stdout=log,stderr=subprocess.STDOUT)
         print(str(exc),file=log)
         return False
     finally:
