@@ -1,5 +1,17 @@
 # Harness results
 
+## Milestone 3
+
+[Warehouse replay](fixtures/milestone/warehouse/) used two fresh copies per model with one request each. Focused Hermes 1.0.8 published six linked, verified fork PRs. All six handoffs and independent checks passed. Each submission retained the original test coverage.
+
+| Model | Tool calls by run | Submitted test counts | Faults caught by run |
+| --- | ---: | ---: | ---: |
+| Glimmer IQ3_XXS | 32, 32 | 12, 12 | 6/6, 6/6 |
+| Qwen4 IQ2_XXS | 50, 39 | 14, 10 | 2/6, 2/6 |
+| Hosted GPT-5.6-Sol | 33, 33 | 12, 13 | 6/6, 6/6 |
+
+The [fault injector](trials/warehouse_mutations.py) introduced one error at a time on disposable copies. The independent grader rejected all 36 altered submissions. Qwen4's tests caught retries but missed precision loss and conflicts beyond the cutoff. A separate [event order check](fixtures/milestone/operator/warehouse_order.py) found order sensitivity at the integer limit in Qwen4 run 1 and Glimmer run 2. Run it inside the isolated grader from the root of a fetched submission. See [agentic testing](/SickProdigy/agentic-testing-selfhosted) under `testing/milestone-3.md` for timing, ambiguity and per-commit evidence.
+
 ## Milestone 2
 
 Focused Hermes 1.0.8 delivered all three revisions per agent on a [Python and Node billing project](fixtures/milestone/billing/). Each isolated forge had one issue and one linked fork PR. All nine fetched commits matched regression receipts. Every final reply contained the review link. All six follow-ups advanced the existing PR.
