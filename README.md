@@ -1,5 +1,7 @@
 # LLM harness testing
 
+**Milestone 1** used the [seven-project suite](fixtures/milestone/) across two local models and a hosted Hermes-Codex reference. [See the grading and handoff results](results.md#milestone-1).
+
 We test whether a self-hosted coding agent can take a bug report, fix the code, open a reviewable Gitea PR and update it after feedback. Each published revision is fetched and graded on a disposable forge. The hardware is one 16 GiB Tesla P100.
 
 In the December 20 matched Qwen4 comparison, Hermes finished in **10m 39s**, OpenCode in **14m 22s**, and OpenHands passed the local checks but produced no PR. Start with the [harness results](results.md) and the [repeatable leading-model comparison](trials/README.md). The [model results](/SickProdigy/agentic-testing-selfhosted) cover model selection and memory use.

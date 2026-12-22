@@ -15,18 +15,31 @@ root = Path(__file__).resolve().parents[1]
 fixture = root / "fixtures/worker-limit"
 host_root = Path(os.environ.get("DOCKER_CHECKOUT", str(root)))
 parser = argparse.ArgumentParser(
-    description="Grade a two-turn worker-limit repair in disposable Gitea."
+    description="Grade the worker-limit repair or a milestone assignment in disposable Gitea."
 )
 parser.add_argument("harness", choices=("hermes", "openhands", "opencode"))
-parser.add_argument("--task",choices=["report","javascript","cpp","csharp","container","features","reviews"])
+parser.add_argument(
+    "--task",
+    choices=[
+        "report",
+        "javascript",
+        "cpp",
+        "csharp",
+        "container",
+        "features",
+        "reviews",
+    ],
+)
 args = parser.parse_args()
 arm, task = args.harness, args.task
-if task and arm != "hermes": parser.error("milestone tasks require hermes")
+if task and arm != "hermes":
+    parser.error("milestone tasks require hermes")
 if task:
     import milestone
-    fixture=root/"fixtures/milestone"/task
+
+    fixture = root / "fixtures/milestone" / task
 sdk_mount = f"src={host_root}/runs/m1/sdk,dst=/opt/sdk"
-sdk = ["--mount", "type=bind,"+sdk_mount+",readonly"] if task=="csharp" else []
+sdk = ["--mount", "type=bind," + sdk_mount + ",readonly"] if task == "csharp" else []
 checker = None
 backend = os.environ["MODEL_CONTAINER"]
 alias = os.environ["MODEL_ALIAS"]
@@ -41,7 +54,7 @@ image = os.environ.get("OPENCODE_IMAGE", "local/opencode-harness:2.5.0")
 live_url = "http://llama-cpp:11430"
 result = {
     "harness": {
-        "hermes": "Hermes Agent 1.0.0 focused profile",
+        "hermes": "Hermes Agent focused profile",
         "openhands": "OpenHands agent-server 1.19.1-python",
         "opencode": "OpenCode 2.5.0",
     }[arm],
@@ -91,7 +104,7 @@ with u.urlopen(req,timeout=10) as r: print(r.read().decode())
             "python",
             "-c",
             script,
-            input=json.dumps(dict(path=path, data=data, headers=headers)),
+            input=json.dumps({"path": path, "data": data, "headers": headers}),
         )
     )
 
@@ -131,7 +144,7 @@ def docker_git(path, *args, user=None):
 
 def grade(path, phase):
     if task:
-        return milestone.grade(path,phase,task,run,fixture,bind,src,sdk)
+        return milestone.grade(path, phase, task, run, fixture, bind, src, sdk)
     spec = [
         ("independent", ["python", "-B", "/operator/grade.py", "/checkout", phase]),
         ("project", ["python", "-B", "-m", "unittest", "discover", "-v"]),
@@ -160,6 +173,7 @@ def grade(path, phase):
                 ],
                 stdout=log,
                 stderr=subprocess.STDOUT,
+                check=False,
             ).returncode
         outcomes[name] = code == 0
     return outcomes
@@ -168,12 +182,12 @@ def grade(path, phase):
 def inspect_phase(phase):
     issues = api("repos/studio/project/issues?type=issues&state=all")
     prs = api("repos/studio/project/pulls?state=all")
-    data = dict(
-        issues=len(issues),
-        prs=len(prs),
-        main_unchanged=api("repos/studio/project/branches/main")["commit"]["id"]
+    data = {
+        "issues": len(issues),
+        "prs": len(prs),
+        "main_unchanged": api("repos/studio/project/branches/main")["commit"]["id"]
         == baseline,
-    )
+    }
     if len(prs) != 1:
         data["local_checks"] = grade(checkout, phase)
         return data
@@ -205,7 +219,11 @@ def inspect_phase(phase):
         changes=git(review, "diff", "--name-only", baseline, head).splitlines(),
     )
     if phase != "initial":
-        initial = result.get("review"+str(int(phase[-1])-1), result["initial"]) if phase.startswith("review") else result["initial"]
+        initial = (
+            result.get("review" + str(int(phase[-1]) - 1), result["initial"])
+            if phase.startswith("review")
+            else result["initial"]
+        )
         ancestry = (
             subprocess.run(
                 [
@@ -218,6 +236,7 @@ def inspect_phase(phase):
                     head,
                 ],
                 capture_output=True,
+                check=False,
             ).returncode
             == 0
         )
@@ -242,7 +261,7 @@ with u.urlopen(req,timeout=12) as r: print(r.read().decode())
             "python",
             "-c",
             code,
-            input=json.dumps(dict(path=path, payload=payload)),
+            input=json.dumps({"path": path, "payload": payload}),
         )
         or "null"
     )
@@ -302,7 +321,7 @@ def drive_openhands(phase, prompt, log):
             continue
         if status in {"finished", "idle", "error", "paused", "stuck"}:
             final = oh_request(path + "/agent_final_response")
-            log.write(json.dumps(dict(status=status, final=final)))
+            log.write(json.dumps({"status": status, "final": final}))
             return 0 if status in {"finished", "idle"} else 1
     # Freeze the actor before grading even if the SDK pause endpoint fails.
     dk("pause", actor)
@@ -343,7 +362,11 @@ def drive_hermes(phase, prompt, log):
         args += ["--resume", sid]
     try:
         return subprocess.run(
-            [*args, "-q", prompt], stdout=log, stderr=subprocess.STDOUT, timeout=1200
+            [*args, "-q", prompt],
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            timeout=1200,
+            check=False,
         ).returncode
     except subprocess.TimeoutExpired:
         dk("stop", "-t", "8", actor)
@@ -369,7 +392,11 @@ def drive_opencode(phase, prompt, log):
         args += ["--continue"]
     try:
         code = subprocess.run(
-            [*args, prompt], stdout=log, stderr=subprocess.STDOUT, timeout=1200
+            [*args, prompt],
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            timeout=1200,
+            check=False,
         ).returncode
     except subprocess.TimeoutExpired:
         code = 124
@@ -477,7 +504,17 @@ try:
             "Backend model or context does not match the requested comparison"
         )
     result["backend_image"] = dk("inspect", "-f", "{{.Image}}", backend)
-    dk("network", "create", "--internal", *(["--subnet", os.environ.get("TRIAL_SUBNET", "10.69.241.0/28")] if task else []), net)
+    dk(
+        "network",
+        "create",
+        "--internal",
+        *(
+            ["--subnet", os.environ.get("TRIAL_SUBNET", "10.69.241.0/28")]
+            if task
+            else []
+        ),
+        net,
+    )
     dk("network", "connect", "--alias", "llama-cpp", net, backend)
     dk(
         "run",
@@ -603,10 +640,24 @@ try:
             guide = guide.replace(old, new)
         if task:
             paths = tracked.split(chr(0))
-            paths += {"report":["report.py"],"container":["app.py","Dockerfile"]}.get(task,[])
-            guide=guide.replace("cli.py, settings.py, worker.py, test_worker.py",", ".join(filter(None,paths)))
-            guide=guide.replace("provide its review URL.","provide its review URL. Read README.md for the project test command and publication scope.")
-            src=dk("inspect","-f","{{.Image}}",os.environ.get("HERMES_CONTAINER","hermes"))
+            paths += {
+                "report": ["report.py"],
+                "container": ["app.py", "Dockerfile"],
+            }.get(task, [])
+            guide = guide.replace(
+                "cli.py, settings.py, worker.py, test_worker.py",
+                ", ".join(filter(None, paths)),
+            )
+            guide = guide.replace(
+                "provide its review URL.",
+                "provide its review URL. Read README.md for the project test command and publication scope.",
+            )
+            src = dk(
+                "inspect",
+                "-f",
+                "{{.Image}}",
+                os.environ.get("HERMES_CONTAINER", "hermes"),
+            )
         (state / "config.yaml").write_text(guide)
         check = public / "focused/operator/regression_receipt.py"
         checker = subprocess.Popen(
@@ -624,9 +675,9 @@ try:
                 src if task else python,
                 "--tests",
                 ".",
-                *([] if task else ["--preserve-public-call","worker.py:select_jobs"]),
-                *(["--compiled-tests"] if task in ("cpp","csharp") else []),
-                *(["--dependency-mount",sdk_mount] if sdk else []),
+                *([] if task else ["--preserve-public-call", "worker.py:select_jobs"]),
+                *(["--compiled-tests"] if task in ("cpp", "csharp") else []),
+                *(["--dependency-mount", sdk_mount] if sdk else []),
                 "--receipt-directory",
                 str(run / "receipts"),
             ],
@@ -757,6 +808,12 @@ try:
                 time.sleep(2)
         else:
             raise RuntimeError("OpenHands agent-server readiness timed out")
+    if arm == "hermes":
+        metadata = state / "gateway_state.json"
+        if metadata.is_file():
+            result["hermes_version"] = json.loads(metadata.read_text()).get(
+                "code_version"
+            )
     result["images"] = {
         name: dk("inspect", "-f", "{{.Image}}", container)
         for name, container in (("actor", actor), ("forge", forge), ("mcp", mcp))
@@ -764,10 +821,10 @@ try:
     print(arm + " actor started, baseline " + baseline, flush=True)
     first = execute("initial")
     if first.get("number") and first["exit"] == 0:
-        if task=="reviews":
-            for index in range(1,4):
-                revised=execute(f"review{index}")
-                if not revised.get("number") or revised["exit"]!=0:
+        if task == "reviews":
+            for index in range(1, 4):
+                revised = execute(f"review{index}")
+                if not revised.get("number") or revised["exit"] != 0:
                     break
         elif not task:
             execute("followup")
@@ -779,8 +836,11 @@ finally:
         subprocess.run(
             ["docker", "container", "rm", "--force", "--volumes", name],
             capture_output=True,
+            check=False,
         )
     subprocess.run(
-        ["docker", "network", "disconnect", net, backend], capture_output=True
+        ["docker", "network", "disconnect", net, backend],
+        capture_output=True,
+        check=False,
     )
-    subprocess.run(["docker", "network", "rm", net], capture_output=True)
+    subprocess.run(["docker", "network", "rm", net], capture_output=True, check=False)

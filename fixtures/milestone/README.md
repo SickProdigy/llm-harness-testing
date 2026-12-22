@@ -20,3 +20,9 @@ TRIAL_SUBNET=10.69.241.0/28 HTTP_SUBNET=10.69.242.0/28 \
 Substitute any of the seven task names above. The runner checks the 65,536-token slot and model alias. Set DOCKER_CHECKOUT when the daemon uses a different path. Never mount the parent checkout in the agent container. The tracked runner targets local inference. Hosted comparisons require separate provider setup.
 
 Inspect the private result.json, grader logs, final replies and fetched trees under runs. The URL flag in the machine record searches the whole event log. Confirm the actual final answer manually. Keep raw sessions out of Git.
+
+## Auditing an attempt
+
+Run `python3 -B trials/audit_milestone.py runs/ATTEMPT` from the repository root. Keep the sibling testing checkout in place. The audit verifies the recorded commit against each fetched Git checkout, matches its tree digest to the regression receipt, and checks the final answer for the PR link. Inspect documentation and requested examples separately. A repeated deployment check with `--recheck-deployment` rebuilds the submitted recipe and runs the HTTP probes. Use that only on a trusted review machine with the isolated builder available.
+
+The December 22 suite used the seeds at commit `8b4c764`. Control runs confirmed the independent grader rejected each original project and accepted working solutions. A Docker address pool conflict during the control run was resolved with explicit subnets before scoring. On the first hosted deployment the operator's restrictive file permissions affected the Docker build context. Regrading the same head with the correct file permissions passed. The published data preserves both outcomes.

@@ -1,5 +1,19 @@
 # Harness results
 
+## Milestone 1
+
+On December 22 all three configurations delivered seven linked fork PRs each, including three successive updates on the roster PR. We matched 30 fetched revisions to tested-tree receipts and verified every final review link. Qwen4's C++ code failed an independent overflow test. Successful Gitea delivery and working code are separate scores.
+
+| Focused Hermes 1.0.8 | Published heads | Independent passes | Completed assignments |
+| --- | ---: | ---: | ---: |
+| Qwen4 IQ2_XXS | 10 | 9 | 6/7 |
+| Glimmer 1.5 IQ3_XXS | 10 | 10 | 7/7 |
+| Hosted GPT-5.6-Sol | 10 | 10 | 7/7 |
+
+All used the same agent image, focused tools and starting commits. The repository guide described the fork workflow and allowed files. This measures guided project-level autonomy. The model still had to implement, test, publish and report without operator edits. The hosted reference used a separate provider connection with isolated disposable credentials for the forge. OpenCode and OpenHands were outside this comparison.
+
+[Assignments and reproduction](fixtures/milestone/) · [Receipt and final-answer audit](trials/audit_milestone.py) · [Model comparison](/SickProdigy/agentic-testing-selfhosted) in `testing/milestone-1.md`
+
 ## Qwen4 worker-limit comparison, December 20
 
 **Focused Hermes and OpenCode both delivered the complete two-turn repair.** Hermes finished first. OpenHands fixed the initial bug locally and opened the upstream issue, but did not deliver a reviewable PR.
