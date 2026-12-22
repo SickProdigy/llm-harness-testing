@@ -82,6 +82,9 @@ elif task == "features":
     assert alerts("--summary")=={"h":3,"l":3}
     for n in ["-1","0","1.5","yes"]:
         run(py,"alerts.py","--limit",n,data="[]",code=2)
+elif task == "warehouse":
+    from warehouse_checks import verify
+    verify()
 elif task == "billing":
     from billing_checks import verify
     verify(phase)

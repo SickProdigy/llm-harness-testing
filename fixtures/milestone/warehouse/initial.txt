@@ -1,0 +1,1 @@
+Replaying scanner batches sometimes changes our warehouse counts. The Python reconciler and the Node dashboard both need to follow the event contract in the project docs. Fix the replay problem in both, keep the reports and existing clients working, add regression tests and send the tested fix upstream for review.

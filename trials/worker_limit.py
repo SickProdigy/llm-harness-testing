@@ -29,6 +29,7 @@ parser.add_argument(
         "features",
         "reviews",
         "billing",
+        "warehouse",
     ],
 )
 args = parser.parse_args()
