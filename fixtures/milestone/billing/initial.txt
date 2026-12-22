@@ -1,0 +1,1 @@
+Our invoice API and Node checkout preview disagree with the warehouse contract for repeated SKUs. Combine quantities per exact SKU before applying wholesale pricing in both paths. Keep the original line count, response shape, CLI behavior and input data intact. Add regression coverage for both paths, run tests and send the fix upstream for review.

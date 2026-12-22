@@ -28,6 +28,7 @@ parser.add_argument(
         "container",
         "features",
         "reviews",
+        "billing",
     ],
 )
 args = parser.parse_args()
@@ -821,8 +822,8 @@ try:
     print(arm + " actor started, baseline " + baseline, flush=True)
     first = execute("initial")
     if first.get("number") and first["exit"] == 0:
-        if task == "reviews":
-            for index in range(1, 4):
+        if task in ("reviews", "billing"):
+            for index in range(1, 4 if task == "reviews" else 3):
                 revised = execute(f"review{index}")
                 if not revised.get("number") or revised["exit"] != 0:
                     break

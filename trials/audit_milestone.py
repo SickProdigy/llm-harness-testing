@@ -1,4 +1,4 @@
-"""Recheck Milestone 1 receipts against fetched Git trees and actual final answers."""
+"""Recheck milestone receipts against fetched Git trees and actual final answers."""
 
 import argparse
 import json
@@ -29,6 +29,8 @@ def audit(run, recheck_deployment=False):
     phases = ["initial"]
     if data["task"] == "reviews":
         phases.extend(["review1", "review2", "review3"])
+    elif data["task"] == "billing":
+        phases.extend(["review1", "review2"])
     for phase in phases:
         if phase not in data:
             break
