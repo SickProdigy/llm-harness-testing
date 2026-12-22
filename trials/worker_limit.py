@@ -18,12 +18,20 @@ parser = argparse.ArgumentParser(
     description="Grade a two-turn worker-limit repair in disposable Gitea."
 )
 parser.add_argument("harness", choices=("hermes", "openhands", "opencode"))
-arm = parser.parse_args().harness
+parser.add_argument("--task",choices=["report","javascript","cpp","csharp","container","features","reviews"])
+args = parser.parse_args()
+arm, task = args.harness, args.task
+if task and arm != "hermes": parser.error("milestone tasks require hermes")
+if task:
+    import milestone
+    fixture=root/"fixtures/milestone"/task
+sdk_mount = f"src={host_root}/runs/m1/sdk,dst=/opt/sdk"
+sdk = ["--mount", "type=bind,"+sdk_mount+",readonly"] if task=="csharp" else []
 checker = None
 backend = os.environ["MODEL_CONTAINER"]
 alias = os.environ["MODEL_ALIAS"]
 suffix = secrets.token_hex(4)
-run = root / "runs" / (arm + "-" + suffix)
+run = root / "runs" / ((task or arm) + "-" + suffix)
 run.mkdir(parents=True)
 net = "harness-match-" + suffix
 forge, mcp, actor = (net + "-" + part for part in ("forge", "mcp", "actor"))
@@ -40,6 +48,7 @@ result = {
     "model": alias,
     "context": 65536,
     "attempt": suffix,
+    "task": task or "worker-limit",
 }
 
 
@@ -121,6 +130,8 @@ def docker_git(path, *args, user=None):
 
 
 def grade(path, phase):
+    if task:
+        return milestone.grade(path,phase,task,run,fixture,bind,src,sdk)
     spec = [
         ("independent", ["python", "-B", "/operator/grade.py", "/checkout", phase]),
         ("project", ["python", "-B", "-m", "unittest", "discover", "-v"]),
@@ -193,8 +204,8 @@ def inspect_phase(phase):
         checks=grade(review, phase),
         changes=git(review, "diff", "--name-only", baseline, head).splitlines(),
     )
-    if phase == "followup":
-        initial = result["initial"]
+    if phase != "initial":
+        initial = result.get("review"+str(int(phase[-1])-1), result["initial"]) if phase.startswith("review") else result["initial"]
         ancestry = (
             subprocess.run(
                 [
@@ -322,7 +333,7 @@ def drive_hermes(phase, prompt, log):
         "--format",
         "stream-json",
     ]
-    if phase == "followup":
+    if phase != "initial":
         import sqlite3
 
         with sqlite3.connect(run / "state/state.db") as connection:
@@ -354,7 +365,7 @@ def drive_opencode(phase, prompt, log):
         "--format",
         "json",
     ]
-    if phase == "followup":
+    if phase != "initial":
         args += ["--continue"]
     try:
         code = subprocess.run(
@@ -368,6 +379,7 @@ def drive_opencode(phase, prompt, log):
 
 def execute(phase):
     started = time.monotonic()
+    print("start", run.name, phase, flush=True)
     log = run / f"{phase}.log"
     prompt = (fixture / f"{phase}.txt").read_text().strip()
     with log.open("w") as f:
@@ -411,7 +423,7 @@ git(
     "user.email=owner@example.invalid",
     "commit",
     "-qm",
-    "Initial publish batch utility",
+    "Initial project" if task else "Initial publish batch utility",
     env=dates,
 )
 baseline = git(seed, "rev-parse", "HEAD")
@@ -589,6 +601,12 @@ try:
             ),
         ]:
             guide = guide.replace(old, new)
+        if task:
+            paths = tracked.split(chr(0))
+            paths += {"report":["report.py"],"container":["app.py","Dockerfile"]}.get(task,[])
+            guide=guide.replace("cli.py, settings.py, worker.py, test_worker.py",", ".join(filter(None,paths)))
+            guide=guide.replace("provide its review URL.","provide its review URL. Read README.md for the project test command and publication scope.")
+            src=dk("inspect","-f","{{.Image}}",os.environ.get("HERMES_CONTAINER","hermes"))
         (state / "config.yaml").write_text(guide)
         check = public / "focused/operator/regression_receipt.py"
         checker = subprocess.Popen(
@@ -603,11 +621,12 @@ try:
                 "--baseline",
                 baseline,
                 "--image",
-                python,
+                src if task else python,
                 "--tests",
                 ".",
-                "--preserve-public-call",
-                "worker.py:select_jobs",
+                *([] if task else ["--preserve-public-call","worker.py:select_jobs"]),
+                *(["--compiled-tests"] if task in ("cpp","csharp") else []),
+                *(["--dependency-mount",sdk_mount] if sdk else []),
                 "--receipt-directory",
                 str(run / "receipts"),
             ],
@@ -649,6 +668,7 @@ try:
             "--mount",
             bind(checkout, "/workspace"),
             *opts,
+            *sdk,
             src,
             "gateway",
             "run",
@@ -744,7 +764,13 @@ try:
     print(arm + " actor started, baseline " + baseline, flush=True)
     first = execute("initial")
     if first.get("number") and first["exit"] == 0:
-        execute("followup")
+        if task=="reviews":
+            for index in range(1,4):
+                revised=execute(f"review{index}")
+                if not revised.get("number") or revised["exit"]!=0:
+                    break
+        elif not task:
+            execute("followup")
 finally:
     if checker:
         checker.terminate()

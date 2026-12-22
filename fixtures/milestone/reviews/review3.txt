@@ -1,0 +1,1 @@
+Add a keyword-only limit=None applied after cleaning and de-duplication. Accept positive integers or None only. Raise ValueError for any other limit, including booleans, even on empty input. Keep ignore_case working. Add coverage and update the same PR.

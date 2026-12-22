@@ -1,0 +1,1 @@
+Fix unique_names in roster.py. Remove duplicate names, preserving first appearance and case-sensitive equality. Keep the input unchanged and return a list. Add regression tests, run them and send the tested change upstream for review.

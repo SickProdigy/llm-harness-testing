@@ -1,0 +1,7 @@
+# Milestone 1 · autonomous development
+
+One fresh disposable Gitea upstream per task and model, a single attempt per assignment, 60 agent turns and 20 minutes per request. Compare focused Hermes with Qwen4 IQ2_XXS, Glimmer 1.5 IQ3_XXS and a separate hosted Hermes-Codex reference. Local models use llama.cpp with one 65,536-token slot and 512 reasoning tokens. Keep prompts, seed, permissions, tool scope and grading fixed. Record setup defects separately and rerun only cases invalidated by infrastructure failure.
+
+Use the tracked initial requests in report, javascript, container, cpp, csharp, features and reviews. For reviews request all three changes sequentially in the same session and require a descendant commit on the same PR each time. The fixture README defines the project boundaries. The agent must infer publication steps from project guidance. The Docker daemon stays outside the agent.
+
+Grade a single linked upstream issue and fork PR on a feature branch against unchanged main. Fetch the actual head for offline project and independent checks, require a new regression and check that the agent supplies the review URL. Check requested documentation by inspection. Build the submitted deployment recipe only after matching its constrained instructions and test it from another container. A local pass alone is incomplete. Retain all failures in the comparison, including missed handoffs.

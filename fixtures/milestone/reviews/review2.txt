@@ -1,0 +1,1 @@
+Add an optional keyword-only ignore_case=False argument. When enabled compare with Unicode casefold and retain the first trimmed spelling. Keep previous defaults. Add coverage and update the same PR.

@@ -1,0 +1,1 @@
+Trim surrounding whitespace and discard blank names before de-duplicating. Preserve the first trimmed spelling. Add coverage and update the same PR.
