@@ -477,7 +477,7 @@ try:
             "Backend model or context does not match the requested comparison"
         )
     result["backend_image"] = dk("inspect", "-f", "{{.Image}}", backend)
-    dk("network", "create", "--internal", net)
+    dk("network", "create", "--internal", *(["--subnet", os.environ.get("TRIAL_SUBNET", "10.69.241.0/28")] if task else []), net)
     dk("network", "connect", "--alias", "llama-cpp", net, backend)
     dk(
         "run",

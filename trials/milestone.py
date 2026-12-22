@@ -26,7 +26,7 @@ def deployment(path, log):
             for f in ("Dockerfile","app.py"):
                 shutil.copy(path/f,tmp)
             docker("buildx","build","--builder","server-isolated","--network","none","--load","-t",name,tmp,timeout=240)
-        docker("network","create","--internal",name)
+        docker("network","create","--internal","--subnet",os.environ.get("HTTP_SUBNET","10.69.242.0/28"),name)
         docker("run","-d","--name",name,"--network",name,"--read-only","--cap-drop=ALL",
                "--pids-limit=64","--memory=192m","--cpus=1","-e","APP_VERSION=release42",name)
         docker("run","--rm","--network",name,"python:3.12-slim-bookworm","python","-c",
