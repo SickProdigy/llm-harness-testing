@@ -19,3 +19,7 @@ Use [the previous Hermes results](https://github.com/SickProdigy/agentic-testing
 
 - [Syntax #1058](https://syntax.fm/show/1058/can-we-still-be-proud-of-what-we-build/transcript) recommends OpenCode and Pi when you want to swap models and keep the same tools. T3 Code is a frontend for other harnesses.
 - [Syntax #1053](https://syntax.fm/show/1053/what-s-in-our-home-lab) covers running coding agents on a home server. [Syntax #976](https://syntax.fm/show/976/pi-the-ai-harness-that-powers-openclaw-w-armin-ronacher-and-mario-zechner) covers Pi's design.
+
+## License
+
+This project's original code and documentation are available under the [MIT License](LICENSE). Third-party models, datasets and tools retain their own licenses.
