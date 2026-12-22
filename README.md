@@ -2,9 +2,9 @@
 
 We test whether a self-hosted coding agent can take a bug report, fix the code, open a reviewable Gitea PR and update it after feedback. Each published revision is fetched and graded on a disposable forge. The hardware is one 16 GiB Tesla P100.
 
-In the December 20 matched Qwen4 comparison, Hermes finished in **10m 39s**, OpenCode in **14m 22s**, and OpenHands passed the local checks but produced no PR. Start with the [harness results](results.md) and the [repeatable leading-model comparison](trials/README.md). The [model results](https://github.com/SickProdigy/agentic-testing-selfhosted/blob/main/testing/results.md) cover model selection and memory use.
+In the December 20 matched Qwen4 comparison, Hermes finished in **10m 39s**, OpenCode in **14m 22s**, and OpenHands passed the local checks but produced no PR. Start with the [harness results](results.md) and the [repeatable leading-model comparison](trials/README.md). The [model results](/SickProdigy/agentic-testing-selfhosted) cover model selection and memory use.
 
-The subsequent focused Hermes backend trials used the same worker-limit prompts with a clean source-only seed. See `llm-backend-testing/p100.md` for those timings. The matched harness comparison above uses one shared seed and model configuration across all three harnesses.
+The subsequent focused Hermes backend trials used the same worker-limit prompts with a clean source-only seed. See [llm-backend-testing](/SickProdigy/llm-backend-testing) under `p100.md` for those timings. The matched harness comparison above uses one shared seed and model configuration across all three harnesses.
 
 ## Comparison
 
@@ -13,7 +13,11 @@ The subsequent focused Hermes backend trials used the same worker-limit prompts 
 3. Independently check the issue, personal fork, PR target and published commit. Run the original tests and hidden behavior checks on the fetched PR head. Ask for a follow-up and verify it advances the same PR.
 4. Record the harness version, GGUF checksum, context, tool profile, time, token use when available, test results, PR and follow-up outcomes, and any operator help. Mark admission and scored runs separately. Never include credentials or raw private sessions in the results.
 
-Use [the previous Hermes results](https://github.com/SickProdigy/agentic-testing-selfhosted/blob/main/testing/results.md) for historical context.
+## Diagnose a failed delivery
+
+Use the [worker-limit fixture](fixtures/worker-limit/) to separate code quality from publication. If local checks pass but the fork or PR is missing, inspect the forge actions and tool permissions first. If the PR exists, grade the fetched head and check that the second request advances that PR. Record a local pass separately from a delivered fix.
+
+For adapter comparisons, use the same harness and tools for stock and trained weights. The [training trials](/SickProdigy/llm-training-testing) show how local-only scoring would have missed a failed handoff.
 
 ## Research
 
