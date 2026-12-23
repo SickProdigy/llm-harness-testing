@@ -2,7 +2,7 @@
 
 [Milestone 3](results.md#milestone-3) measures repeatability and whether new tests catch future replay errors. [Run the scanner fixture](fixtures/milestone/warehouse/).
 
-[Milestone 2](results.md#milestone-2) follows one mixed Python and Node project through a bug fix and two revisions. [Run the billing trial](fixtures/milestone/billing/).
+[Milestone 2](results.md#milestone-2) compares three attempts per model on a Python and Node repair with two revisions. [Run the billing trial](fixtures/milestone/billing/).
 
 **Milestone 1** used the [seven-project suite](fixtures/milestone/) across two local models and a hosted Hermes-Codex reference. [See the grading and handoff results](results.md#milestone-1).
 

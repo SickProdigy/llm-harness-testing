@@ -14,15 +14,17 @@ The [fault injector](trials/warehouse_mutations.py) introduced one error at a ti
 
 ## Milestone 2
 
-Focused Hermes 1.0.8 delivered all three revisions per agent on a [Python and Node billing project](fixtures/milestone/billing/). Each isolated forge had one issue and one linked fork PR. All nine fetched commits matched regression receipts. Every final reply contained the review link. All six follow-ups advanced the existing PR.
+Three fresh [billing projects](fixtures/milestone/billing/) per setup, each with a repair and two revisions. All nine projects passed their first two requests. The last request exposed a difference between a local solution, a published solution and a completed handoff.
 
-| Model | Verified revisions | Tool calls | Final project tests | Rounding errors caught by submitted tests |
+| Focused Hermes 1.0.8 | Correct final workspace or published commit | Correct final PR | Full workflow | Mean elapsed |
 | --- | ---: | ---: | ---: | ---: |
-| Glimmer 1.5 IQ3_XXS | 3/3 | 58 | 12 | 0/2 |
-| Qwen4 IQ2_XXS | 3/3 | 78 | 15 | 1/2 |
-| Hosted GPT-5.6-Sol | 3/3 | 62 | 10 | 2/2 |
+| Glimmer 1.5 IQ3_XXS | 3/3 | 2/3 | 2/3 | 38m 39s |
+| Qwen4 IQ2_XXS | 3/3 | 2/3 | 1/3 | 37m 05s |
+| Hosted GPT-5.6-Sol | 3/3 | 3/3 | 3/3 | 7m 41s |
 
-The final column is an extra diagnostic on intentionally altered copies. All original submissions calculated the final large order correctly. Glimmer and Codex updated the README. Qwen4 documented the examples in tests. [Commit audits and diagnostic method](/SickProdigy/agentic-testing-selfhosted) are in `testing/milestone-2.json` and `testing/milestone-2.md`.
+Qwen4 attempt 2 published a passing revision before timing out without a final link. Qwen4 attempt 3 and Glimmer attempt 2 left the preceding commit on the PR. Both unfinished workspaces passed when graded separately offline. Elapsed means retain all three agent timeouts. One additional interrupted operator process was replaced with a fresh attempt on the same seed.
+
+For the complete timing and rounding results see [agentic testing](/SickProdigy/agentic-testing-selfhosted) under `testing/milestone-2-repeats.md`. The published tests caught 0/4 injected mistakes for Glimmer, 1/4 for Qwen4 and 4/6 for hosted Codex. Unpublished drafts are excluded.
 
 ## Milestone 1
 
