@@ -7,3 +7,13 @@ Use the [Milestone 1 setup](../README.md) with `python3 trials/worker_limit.py h
 [Independent checks](../operator/billing_checks.py) exercise the two imported APIs and both CLIs with 13, 26 and 35 orders respectively. Cases accumulate across requests. The last stage includes 99 large wholesale lines and a second SKU with a 21.57% coupon. The exact merchandise amount is 186414774291104 cents. The output fits a JavaScript safe integer even though the intermediate product exceeds that range. A working solution must also retain pre-discount shipping and reject invalid orders. Each stage requires both project tests and hidden checks.
 
 This is a small synthetic maintenance project. The added difficulty comes from two runtimes and changing requirements. It does not measure navigation of a production-sized repository.
+
+## Final-request deadline trial
+
+The default agent limit stays at 20 minutes for every request. Run `python3 trials/worker_limit.py hermes --task billing --billing-final-minutes 30` to allow ten extra minutes only for pickup and precision. Set `TRIAL_HERMES_IMAGE` to an existing local image ID to use that exact image for the actor and test runner without changing live Hermes. By default the image comes from the running Hermes container.
+
+Start each attempt on a fresh forge and backend. Repeat the previously timed-out model and server seed pairs in order, Qwen4 7523, Glimmer 7523 and Qwen4 9149. Preserve the project, prompts, tool scope, context, reasoning settings and first two deadlines. A seed does not guarantee the same trajectory. This is a selected set of prior misses.
+
+The audit records the process time separately from grading. When the process is still running after 1,200 seconds, a read-only API request samples open and closed PR heads. Compare the sample with the earlier coupon head and the final verified head. A changed commit during the extension demonstrates a later publication. The same published head suggests the agent used the remaining time to finish its response or other actions. A failed sample leaves publication timing unknown. Report code correctness, publication and returned URL separately.
+
+Exercise the timing logic without starting Docker with `python3 -B -m unittest discover -s trials`. See [the deadline helper](../../../trials/billing_deadline.py).

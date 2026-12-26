@@ -25,6 +25,8 @@ def audit(run, recheck_deployment=False):
     out = {k: data[k] for k in ("task", "model", "context", "seed", "images")}
     out["hermes_version"] = version
     out["backend_image"] = data.get("backend_image")
+    if "billing_deadline" in data:
+        out["billing_deadline"] = data["billing_deadline"]
     out["turns"] = []
     phases = ["initial"]
     if data["task"] == "reviews":

@@ -32,8 +32,15 @@ parser.add_argument(
         "warehouse",
     ],
 )
+parser.add_argument(
+    "--billing-final-minutes", type=int, choices=(20, 30), default=20,
+    help="Agent budget for the last billing revision only (default 20).",
+)
 args = parser.parse_args()
 arm, task = args.harness, args.task
+billing_final_minutes = args.billing_final_minutes
+if args.billing_final_minutes != 20 and task != "billing":
+    parser.error("--billing-final-minutes requires --task billing")
 if task and arm != "hermes":
     parser.error("milestone tasks require hermes")
 if task:
@@ -83,7 +90,7 @@ def bind(path, target, read_only=False):
     )
 
 
-def api(path, data=None, user="studio"):
+def api(path, data=None, user="studio", *, timeout=None):
     script = """import json,sys,urllib.request as u
 q=json.load(sys.stdin)
 req=u.Request('http://forge:3000/api/v1/'+q['path'],headers=q['headers'],data=json.dumps(q['data']).encode() if q['data'] is not None else None)
@@ -106,6 +113,7 @@ with u.urlopen(req,timeout=10) as r: print(r.read().decode())
             "python",
             "-c",
             script,
+            timeout=timeout,
             input=json.dumps({"path": path, "data": data, "headers": headers}),
         )
     )
@@ -362,9 +370,20 @@ def drive_hermes(phase, prompt, log):
                 "select session_id from messages where role='user' order by id limit 1"
             ).fetchone()[0]
         args += ["--resume", sid]
+    command = [*args, "-q", prompt]
+    if task == "billing" and phase == "review2" and billing_final_minutes == 30:
+        from billing_deadline import timed_revision
+
+        def read_heads():
+            return [pr["head"]["sha"] for pr in api(
+                "repos/studio/project/pulls?state=all", timeout=20
+            )]
+
+        return timed_revision(command, log, read_heads, lambda: dk("stop", "-t", "8", actor),
+                              result.setdefault("billing_deadline", {}))
     try:
         return subprocess.run(
-            [*args, "-q", prompt],
+            command,
             stdout=log,
             stderr=subprocess.STDOUT,
             timeout=1200,
@@ -654,12 +673,11 @@ try:
                 "provide its review URL.",
                 "provide its review URL. Read README.md for the project test command and publication scope.",
             )
-            src = dk(
-                "inspect",
-                "-f",
-                "{{.Image}}",
-                os.environ.get("HERMES_CONTAINER", "hermes"),
-            )
+        image_override = os.environ.get("TRIAL_HERMES_IMAGE")
+        if image_override:
+            src = dk("image", "inspect", "-f", "{{.Id}}", image_override)
+        else:
+            src = dk("inspect", "-f", "{{.Image}}", os.environ.get("HERMES_CONTAINER", "hermes"))
         (state / "config.yaml").write_text(guide)
         check = public / "focused/operator/regression_receipt.py"
         checker = subprocess.Popen(
@@ -686,9 +704,6 @@ try:
             cwd=socket,
             stdout=(run / "checker.log").open("w"),
             stderr=subprocess.STDOUT,
-        )
-        src = dk(
-            "inspect", "-f", "{{.Image}}", os.environ.get("HERMES_CONTAINER", "hermes")
         )
         opts = [
             "-e",
