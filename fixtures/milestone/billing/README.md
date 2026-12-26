@@ -17,3 +17,15 @@ Start each attempt on a fresh forge and backend. Repeat the previously timed-out
 The audit records the process time separately from grading. When the process is still running after 1,200 seconds, a read-only API request samples open and closed PR heads. Compare the sample with the earlier coupon head and the final verified head. A changed commit during the extension demonstrates a later publication. The same published head suggests the agent used the remaining time to finish its response or other actions. A failed sample leaves publication timing unknown. Report code correctness, publication and returned URL separately.
 
 Exercise the timing logic without starting Docker with `python3 -B -m unittest discover -s trials`. See [the deadline helper](../../../trials/billing_deadline.py).
+
+## Test-writing comparison
+
+Repeat the deadline trial with the same seeds, images and limits, adding `--regression-guidance`. Reverse the order of the three model and seed pairs. The runner adds this sentence to the disposable Hermes environment hint.
+
+> When writing regression tests, verify that they fail against plausible incorrect implementations, particularly around numerical boundaries, validation and unexpected inputs.
+
+Verify that the generated configuration differs only by this sentence. Compare the early large-order result, tests on both altered copies, publication and handoff separately. Keep the scores for the original 20-minute trials separate from these selected repeats.
+
+## Require a passing audit
+
+Run `python3 -B trials/audit_milestone.py --require-pass runs/ATTEMPT` from this repository root. The command prints the JSON report and exits 1 if any supplied attempt fails the automatic checks. Without the flag, a completed audit prints JSON even when a submission failed. This audits existing operator records and fetched Git trees. It does not rerun independent tests or change a PR. Inspect requested documentation separately.

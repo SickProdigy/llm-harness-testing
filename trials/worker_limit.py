@@ -36,11 +36,17 @@ parser.add_argument(
     "--billing-final-minutes", type=int, choices=(20, 30), default=20,
     help="Agent budget for the last billing revision only (default 20).",
 )
+parser.add_argument(
+    "--regression-guidance", action="store_true",
+    help="Add a general test-writing instruction to the disposable Hermes profile.",
+)
 args = parser.parse_args()
 arm, task = args.harness, args.task
 billing_final_minutes = args.billing_final_minutes
 if args.billing_final_minutes != 20 and task != "billing":
     parser.error("--billing-final-minutes requires --task billing")
+if args.regression_guidance and arm != "hermes":
+    parser.error("--regression-guidance requires hermes")
 if task and arm != "hermes":
     parser.error("milestone tasks require hermes")
 if task:
@@ -673,6 +679,17 @@ try:
                 "provide its review URL.",
                 "provide its review URL. Read README.md for the project test command and publication scope.",
             )
+        if args.regression_guidance:
+            marker = "provide its review URL."
+            if guide.count(marker) != 1:
+                raise ValueError("Expected one review instruction in the focused profile")
+            instruction = (
+                "When writing regression tests, verify that they fail against plausible "
+                "incorrect implementations, particularly around numerical boundaries, "
+                "validation and unexpected inputs."
+            )
+            guide = guide.replace(marker, marker + " " + instruction)
+            result["regression_guidance"] = instruction
         image_override = os.environ.get("TRIAL_HERMES_IMAGE")
         if image_override:
             src = dk("image", "inspect", "-f", "{{.Id}}", image_override)

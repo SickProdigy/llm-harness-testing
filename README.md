@@ -1,5 +1,7 @@
 # LLM harness testing
 
+[Billing deadline and guidance repeats](results.md#billing-deadline-and-guidance) compare six fresh attempts. Use [the strict audit option](fixtures/milestone/billing/#require-a-passing-audit) to flag a failed workflow in automation.
+
 [Milestone 3](results.md#milestone-3) measures repeatability and whether new tests catch future replay errors. [Run the scanner fixture](fixtures/milestone/warehouse/).
 
 [Milestone 2](results.md#milestone-2) compares three attempts per model on a Python and Node repair with two revisions. [Run the billing trial](fixtures/milestone/billing/).

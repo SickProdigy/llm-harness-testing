@@ -25,6 +25,8 @@ def audit(run, recheck_deployment=False):
     out = {k: data[k] for k in ("task", "model", "context", "seed", "images")}
     out["hermes_version"] = version
     out["backend_image"] = data.get("backend_image")
+    if "regression_guidance" in data:
+        out["regression_guidance"] = data["regression_guidance"]
     if "billing_deadline" in data:
         out["billing_deadline"] = data["billing_deadline"]
     out["turns"] = []
@@ -135,5 +137,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runs", nargs="+", type=Path)
     parser.add_argument("--recheck-deployment", action="store_true")
+    parser.add_argument(
+        "--require-pass", action="store_true",
+        help="Print the report and exit 1 if any attempt failed an automatic check.",
+    )
     args = parser.parse_args()
-    print(json.dumps([audit(d, args.recheck_deployment) for d in args.runs], indent=2))
+    reports = [audit(d, args.recheck_deployment) for d in args.runs]
+    print(json.dumps(reports, indent=2))
+    if args.require_pass and not all(report["automatic_pass"] for report in reports):
+        sys.exit(1)

@@ -1,5 +1,18 @@
 # Harness results
 
+## Billing deadline and guidance
+
+December 26, 2026. We selected three prior timeout cases and replayed each on fresh projects using the original Hermes 1.0.8 image. We extended only the last request to 30 minutes, then repeated in reverse order with [one extra test-writing instruction](fixtures/milestone/billing/).
+
+| Profile | Correct published code | Complete handoff | Final agent requests over 20 minutes | Mean graded time |
+| --- | ---: | ---: | ---: | ---: |
+| Standard | 3/3 | 2/3 | 0/3 | 27m 51s |
+| Additional guidance | 1/3 | 1/3 | 1/3 | 33m 54s |
+
+The standard Qwen4 9149 attempt opened three issues for one PR. Guided Glimmer left the coupon commit on the PR at both the 20-minute sample and 30-minute cutoff. Guided Qwen4 7523 published code that rounded the discount instead of the remaining price. The other three workflows passed. These are selected repeats, not a model ranking.
+
+Use `python3 -B trials/audit_milestone.py --require-pass runs/ATTEMPT` to return a nonzero status on an automatic failure. Inspect the JSON to distinguish incorrect code, stale commits and issue-count violations. See [model comparison](/SickProdigy/agentic-testing-selfhosted) under `testing/billing-deadline.md`.
+
 ## Milestone 3
 
 [Warehouse replay](fixtures/milestone/warehouse/) used two fresh copies per model with one request each. Focused Hermes 1.0.8 published six linked, verified fork PRs. All six handoffs and independent checks passed. Each submission retained the original test coverage.
