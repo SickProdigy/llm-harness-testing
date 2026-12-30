@@ -637,7 +637,7 @@ try:
         "gitea-mcp",
         "--env-file",
         str(env),
-        "docker.gitea.com/gitea/gitea-mcp-server:latest",
+        os.environ.get("TRIAL_MCP_IMAGE", "docker.gitea.com/gitea/gitea-mcp-server:latest"),
         "/app/gitea-mcp",
         "-t",
         "http",

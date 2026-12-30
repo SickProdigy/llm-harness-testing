@@ -31,9 +31,15 @@ The December 22 suite used the seeds at commit `8b4c764`. Control runs confirmed
 
 Use this path only with an isolated Worker Manager bridge and a trusted test PC. The bridge must be healthy, listen on 11430 on the temporary trial network, expose MODEL_ID to the operator and route the `home-pilot` alias to that exact model and PC with fallback disabled. The bridge supplies the client credential. Keep the credential out of the actor and run directory.
 
+For the December 22 reference, use these image digests. The MCP server's floating tag changed after the original runs. Confirm the actor, forge and MCP image IDs in each result before comparing scores.
+
+```sh
+export TRIAL_HERMES_IMAGE=nousresearch/hermes-agent@sha256:af1611237ddaaa744f9f1f2633174f133f5992baf0a770b5fc4c312b4d4f2b36
+export TRIAL_MCP_IMAGE=docker.gitea.com/gitea/gitea-mcp-server@sha256:56c682920265fd5edec3c8ea46bf8a6e30afe13084159f5a2c5a8f0f46874dc5
+```
+
 ```sh
 MODEL_CONTAINER=hermes-manager-bridge MODEL_ALIAS=qwen25-05b \
-  TRIAL_HERMES_IMAGE="$REFERENCE_IMAGE" \
   python3 -B trials/worker_limit.py hermes --managed-worker --task report
 ```
 
