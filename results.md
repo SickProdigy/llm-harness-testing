@@ -21,7 +21,7 @@ Use `python3 -B trials/audit_milestone.py --require-pass runs/ATTEMPT` to return
 | --- | ---: | ---: | ---: |
 | Glimmer IQ3_XXS | 32, 32 | 12, 12 | 6/6, 6/6 |
 | Qwen4 IQ2_XXS | 50, 39 | 14, 10 | 2/6, 2/6 |
-| Hosted GPT-5.6-Sol | 33, 33 | 12, 13 | 6/6, 6/6 |
+| Codex GPT-5.6-Sol | 33, 33 | 12, 13 | 6/6, 6/6 |
 
 The [fault injector](trials/warehouse_mutations.py) introduced one error at a time on disposable copies. The independent grader rejected all 36 altered submissions. Qwen4's tests caught retries but missed precision loss and conflicts beyond the cutoff. A separate [event order check](fixtures/milestone/operator/warehouse_order.py) found order sensitivity at the integer limit in Qwen4 run 1 and Glimmer run 2. Run it inside the isolated grader from the root of a fetched submission. See [agentic testing](/SickProdigy/agentic-testing-selfhosted) under `testing/milestone-3.md` for timing, ambiguity and per-commit evidence.
 
@@ -33,11 +33,11 @@ Three fresh [billing projects](fixtures/milestone/billing/) per setup, each with
 | --- | ---: | ---: | ---: | ---: |
 | Glimmer 1.5 IQ3_XXS | 3/3 | 2/3 | 2/3 | 38m 39s |
 | Qwen4 IQ2_XXS | 3/3 | 2/3 | 1/3 | 37m 05s |
-| Hosted GPT-5.6-Sol | 3/3 | 3/3 | 3/3 | 7m 41s |
+| Codex GPT-5.6-Sol | 3/3 | 3/3 | 3/3 | 7m 41s |
 
 Qwen4 attempt 2 published a passing revision before timing out without a final link. Qwen4 attempt 3 and Glimmer attempt 2 left the preceding commit on the PR. Both unfinished workspaces passed when graded separately offline. Elapsed means retain all three agent timeouts. One additional interrupted operator process was replaced with a fresh attempt on the same seed.
 
-For the complete timing and rounding results see [agentic testing](/SickProdigy/agentic-testing-selfhosted) under `testing/milestone-2-repeats.md`. The published tests caught 0/4 injected mistakes for Glimmer, 1/4 for Qwen4 and 4/6 for hosted Codex. Unpublished drafts are excluded.
+For the complete timing and rounding results see [agentic testing](/SickProdigy/agentic-testing-selfhosted) under `testing/milestone-2-repeats.md`. The published tests caught 0/4 injected mistakes for Glimmer, 1/4 for Qwen4 and 4/6 for Codex. Unpublished drafts are excluded.
 
 ## Milestone 1
 
@@ -47,9 +47,9 @@ On December 22 all three configurations delivered seven linked fork PRs each, in
 | --- | ---: | ---: | ---: |
 | Qwen4 IQ2_XXS | 10 | 9 | 6/7 |
 | Glimmer 1.5 IQ3_XXS | 10 | 10 | 7/7 |
-| Hosted GPT-5.6-Sol | 10 | 10 | 7/7 |
+| Codex GPT-5.6-Sol | 10 | 10 | 7/7 |
 
-All used the same agent image, focused tools and starting commits. The repository guide described the fork workflow and allowed files. This measures guided project-level autonomy. The model still had to implement, test, publish and report without operator edits. The hosted reference used a separate provider connection with isolated disposable credentials for the forge. OpenCode and OpenHands were outside this comparison.
+All used the same agent image, focused tools and starting commits. The repository guide described the fork workflow and allowed files. This measures guided project-level autonomy. The model still had to implement, test, publish and report without operator edits. The Codex reference used a separate provider connection with isolated disposable credentials for the forge. OpenCode and OpenHands were outside this comparison.
 
 [Assignments and reproduction](fixtures/milestone/) · [Receipt and final-answer audit](trials/audit_milestone.py) · [Model comparison](/SickProdigy/agentic-testing-selfhosted) in `testing/milestone-1.md`
 
