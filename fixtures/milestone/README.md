@@ -26,3 +26,17 @@ Inspect the private result.json, grader logs, final replies and fetched trees un
 Run `python3 -B trials/audit_milestone.py runs/ATTEMPT` from the repository root. Keep the sibling testing checkout in place. The audit verifies the recorded commit against each fetched Git checkout, matches its tree digest to the regression receipt, and checks the final answer for the PR link. Inspect documentation and requested examples separately. A repeated deployment check with `--recheck-deployment` rebuilds the submitted recipe and runs the HTTP probes. Use that only on a trusted review machine with the isolated builder available.
 
 The December 22 suite used the seeds at commit `8b4c764`. Control runs confirmed the independent grader rejected each original project and accepted working solutions. A Docker address pool conflict during the control run was resolved with explicit subnets before scoring. On the first hosted deployment the operator's restrictive file permissions affected the Docker build context. Regrading the same head with the correct file permissions passed. The published data preserves both outcomes.
+
+## Managed Windows transport
+
+Use this path only with an isolated Worker Manager bridge and a trusted test PC. The bridge must be healthy, listen on 11430 on the temporary trial network, expose MODEL_ID to the operator and route the `home-pilot` alias to that exact model and PC with fallback disabled. The bridge supplies the client credential. Keep the credential out of the actor and run directory.
+
+```sh
+MODEL_CONTAINER=hermes-manager-bridge MODEL_ALIAS=qwen25-05b \
+  TRIAL_HERMES_IMAGE="$REFERENCE_IMAGE" \
+  python3 -B trials/worker_limit.py hermes --managed-worker --task report
+```
+
+The runner preserves the task, focused plugins, forge, independent grader, 60-turn budget and timeouts. The server is launched per request. Managed clients starting with 0.8.6 check the requested 65,536-token context on the PC before generation. The run records a requested context separately and leaves observed context null because the operator cannot query the PC directly. Keep routing failures out of model scores. Record the Windows version, GGUF digest, desktop policy and worker timings separately.
+
+A transport rehearsal using the Milestone 1 Hermes image and the original incident-report seed tree reached an isolated test responder with 11 tools and the original task. The placeholder response produced no PR and failed independent grading as expected. This rehearsal is excluded from the model matrix.

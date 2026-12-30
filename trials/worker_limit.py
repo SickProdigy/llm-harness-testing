@@ -40,8 +40,14 @@ parser.add_argument(
     "--regression-guidance", action="store_true",
     help="Add a general test-writing instruction to the disposable Hermes profile.",
 )
+parser.add_argument(
+    "--managed-worker", action="store_true",
+    help="Use the isolated Worker Manager bridge for a separate 65K feasibility trial.",
+)
 args = parser.parse_args()
 arm, task = args.harness, args.task
+if args.managed_worker and (arm != "hermes" or not task):
+    parser.error("--managed-worker requires a Hermes milestone task")
 billing_final_minutes = args.billing_final_minutes
 if args.billing_final_minutes != 20 and task != "billing":
     parser.error("--billing-final-minutes requires --task billing")
@@ -74,7 +80,7 @@ result = {
         "opencode": "OpenCode 2.5.0",
     }[arm],
     "model": alias,
-    "context": 65536,
+    "context": None if args.managed_worker else 65536,
     "attempt": suffix,
     "task": task or "worker-limit",
 }
@@ -520,16 +526,25 @@ git(checkout, "config", "core.excludesfile", "/dev/null")
 with (checkout / ".git/info/exclude").open("a") as marker:
     marker.write("\n/AGENTS.md\n/conversations/\n__pycache__/\n")
 try:
-    props = json.loads(
-        dk("exec", backend, "curl", "-fsS", "http://127.0.0.1:11430/props")
-    )
-    if (
-        props.get("model_alias") != alias
-        or props["default_generation_settings"]["n_ctx"] != 65536
-    ):
-        raise ValueError(
-            "Backend model or context does not match the requested comparison"
+    if args.managed_worker:
+        status = dk("inspect", "-f", "{{.State.Health.Status}}", backend)
+        actual = dk("exec", backend, "printenv", "MODEL_ID")
+        if status != "healthy" or actual != alias:
+            raise ValueError("Managed bridge unavailable or different model selected")
+        # Version 0.8.6 checks /props after loading on each claimed agent request.
+        result.update(transport="managed-worker", requested_context=65536,
+                      context_check="worker-side before generation")
+    else:
+        props = json.loads(
+            dk("exec", backend, "curl", "-fsS", "http://127.0.0.1:11430/props")
         )
+        if (
+            props.get("model_alias") != alias
+            or props["default_generation_settings"]["n_ctx"] != 65536
+        ):
+            raise ValueError(
+                "Backend model or context does not match the requested comparison"
+            )
     result["backend_image"] = dk("inspect", "-f", "{{.Image}}", backend)
     dk(
         "network",
@@ -679,6 +694,10 @@ try:
                 "provide its review URL.",
                 "provide its review URL. Read README.md for the project test command and publication scope.",
             )
+        if args.managed_worker:
+            if guide.count(f"default: {alias}") != 1 or "context_length: 65536" not in guide:
+                raise ValueError("Unexpected focused profile")
+            guide = guide.replace(f"default: {alias}", "default: home-pilot")
         if args.regression_guidance:
             marker = "provide its review URL."
             if guide.count(marker) != 1:
